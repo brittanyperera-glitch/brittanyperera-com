@@ -1686,15 +1686,16 @@ function daysFor(plan, who, dir = curDir()) {
 
 // ---------- Monday's three picks
 const W = { anti: 'Anticlockwise', clock: 'Clockwise' };
-function stats(plan) {
-  const ev = plan.eval, m = ev.metrics;
-  return { vehH: roadSum(plan.days), longest: Math.max(...plan.days.map(veh)), over4: plan.days.filter(d => d.over4).length, early: m.earlyStarts || 0,
+// counted from the days the group grid shows (hand days laid in by handWeek), not the solver's plan.days, so the line and the grid agree
+function stats(plan, dir) {
+  const ev = plan.eval, ds = Object.values(daysFor(plan, 'all', dir).days);
+  return { longest: Math.max(...ds.map(veh)), over4: ds.filter(d => veh(d) > LONG()).length, early: ds.filter(d => d.early).length,
     keens: Object.values(ev.people).reduce((t, v) => t + (v.keenGot || 0), 0),
     missed: Object.values(ev.people).reduce((t, v) => t + v.missed.length, 0) };
 }
 // why one way wins, from the numbers that actually differ (never a score)
 function whyWins(w, l, dW, dL) {
-  const a = stats(w), b = stats(l), out = [], rc = roadCmp(l, w, dL, dW); // road: each person's whole trip (Fable 5 #2)
+  const a = stats(w, dW), b = stats(l, dL), out = [], rc = roadCmp(l, w, dL, dW); // road: each person's whole trip (Fable 5 #2)
   if (a.missed < b.missed) out.push(`${b.missed - a.missed} fewer must${b.missed - a.missed > 1 ? 's' : ''} missed`);
   // same count, so the engine's rank weighting decided it (holiday.js cmpHoliday sums regret first; Fable 6 #3)
   const rsum = p => p.eval.regretVec.reduce((t, x) => t + x, 0), mlist = p => andJoin(Object.entries(p.eval.people).filter(([, v]) => v.missed.length).map(([q, v]) => `${andJoin(v.missed.map(id => nm(id).split(/ and | \/ /)[0]))} (${q})`)); // each person named once
@@ -1823,7 +1824,7 @@ function renderDecide(plan) {
   $('pickline').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 }
 function renderChoices(plan) {
-  const dir = curDir(), gw = mode => { const l = leafAt(dir, mode, sel.wedding); return fair(l) ? hrs(roadSum((mode === sel.mode ? curPlanOf(l) : l.plans[0]).days)) : 'still being planned'; }; // the version on screen (Fable 5 #15)
+  const dir = curDir(), gw = mode => { const l = leafAt(dir, mode, sel.wedding); return fair(l) ? hrs(roadSum(Object.values(daysFor(mode === sel.mode ? curPlanOf(l) : l.plans[0], 'all', dir).days))) : 'still being planned'; }; // the version on screen (Fable 5 #15), counted from the grid's days (hand days in)
   const train = plan.days.find(d => d.items.includes('train')), tr = train && (train.tl || []).find(e => e.k === 'train');
   const trainLine = train ? `<div class="action">${ICON.ticket}<span>Hill-country train on ${dl(train.day)}${tr ? `, ${hm(tr.a)}` : ''}: ${esc(pl(train.from))} to ${esc(pl(train.to === 'NuwaraEliya' ? 'NanuOya' : train.to))}. Book seats once we pick the route.</span></div>` : '';
   const drv = [...plan.days, ...Object.values(plan.eval.own).filter(o => !o.empty && o.party.includes('Brittany')).flatMap(o => o.days.map(d => ({ ...d, party: o.party })))].filter(d => d.mode === 'driver').sort((a, b) => a.day - b.day)
@@ -2388,7 +2389,7 @@ function compareTable(plan, view) {
   const krow = (label, f, fmt, lowerWins = true, note, noWin) => { const a = num('anti', f), c = num('clock', f);
     const best = noWin || a == null || c == null || Math.abs(a - c) < 0.05 ? null : (a < c) === lowerWins ? 'anti' : 'clock';
     return `<tr class="k"><th>${label}</th>${KD.map(dir => { const v = num(dir, f); return `<td class="${dir === cur ? 'cur' : ''}">${v == null ? '' : `<b class="${best === dir ? 'win' : ''}">${fmt(v, side[dir])}</b>${note && note(side[dir]) ? `<small>${note(side[dir])}</small>` : ''}`}</td>`; }).join('')}</tr>`; };
-  const dl2 = s => who === 'all' ? s.plan.days : Object.values(s.view.days);
+  const dl2 = s => Object.values(s.view.days); // the group view too: s.view carries the hand days the grid shows (s.plan.days is the solver's)
   const missedOf = s => who === 'all' ? Object.entries(s.plan.eval.people).flatMap(([q, v]) => v.missed.map(id => `${nm(id)} (${q})`)) : (() => { const at = shownDayOf(who, s.plan.eval, Object.values(s.view.days)); return mustsOf(who, s.plan.eval).filter(id => at[id] == null).map(nm); })();
   const moves = s => { if (who === 'all') return s.plan.eval.metrics.moves || 0; let n = 0, prev = null;
     for (const d of dl2(s).slice().sort((a, b) => a.day - b.day)) { if (d.to === 'AIR') continue; const at = d.kind === 'fam' ? 'Katuneriya' : d.to; if (prev && at !== prev) n++; prev = at; } return n; };
