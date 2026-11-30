@@ -8,7 +8,12 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_SHA: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7) },
   // Sri Lanka trip plan for friends: a static, password-locked page (the content is encrypted in the file).
   async rewrites() {
-    return [{ source: "/srilanka", destination: "/srilanka.html" }];
+    return [
+      { source: "/srilanka", destination: "/srilanka.html" },
+      // Password-gated preview of a work quiz show, hosted as its own Vercel project; the login lives there.
+      { source: "/pangewrapped", destination: "https://pangeai-wrapped-preview.vercel.app/pangewrapped" },
+      { source: "/pangewrapped/:path*", destination: "https://pangeai-wrapped-preview.vercel.app/pangewrapped/:path*" },
+    ];
   },
 };
 
