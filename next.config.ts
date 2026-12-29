@@ -11,8 +11,23 @@ const nextConfig: NextConfig = {
     return [
       { source: "/srilanka", destination: "/srilanka.html" },
       // Password-gated preview of a work quiz show, hosted as its own Vercel project; the login lives there.
-      { source: "/pangewrapped", destination: "https://pangeai-wrapped-preview.vercel.app/pangewrapped" },
-      { source: "/pangewrapped/:path*", destination: "https://pangeai-wrapped-preview.vercel.app/pangewrapped/:path*" },
+      {
+        source: "/pangewrapped",
+        destination: "https://pangeai-wrapped-preview.vercel.app/pangewrapped",
+      },
+      {
+        source: "/pangewrapped/:path*",
+        destination: "https://pangeai-wrapped-preview.vercel.app/pangewrapped/:path*",
+      },
+      // Master of None, a bucket-list app, hosted as its own Vercel project (repo: side-quests).
+      {
+        source: "/masterofnone",
+        destination: "https://master-of-none-seven.vercel.app/masterofnone",
+      },
+      {
+        source: "/masterofnone/:path*",
+        destination: "https://master-of-none-seven.vercel.app/masterofnone/:path*",
+      },
     ];
   },
 };
